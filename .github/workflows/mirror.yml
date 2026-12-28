@@ -1,0 +1,79 @@
+# Mirrors Training-Log's release-next to the Platestep test site (test.platestep.app).
+# Every 15 minutes and on demand: if release-next (or this repo) has changed since the
+# last deploy, build the shipped files with the test labels (mirror.py) and publish to
+# GitHub Pages. A label edit that doesn't match exactly once stops the run before
+# anything is published.
+name: Mirror release-next
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.src.outputs.sha }}
+      changed: ${{ steps.seen.outputs.cache-hit != 'true' }}
+    steps:
+      - name: Find release-next's head
+        id: src
+        run: |
+          sha=$(git ls-remote https://github.com/JdaBeast5/Training-Log refs/heads/release-next | cut -f1)
+          test -n "$sha" || { echo "::error::release-next not found"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Already published?
+        id: seen
+        uses: actions/cache/restore@v4
+        with:
+          path: .mirrored
+          key: mirrored-${{ steps.src.outputs.sha }}-${{ github.sha }}
+          lookup-only: true
+
+  deploy:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out release-next
+        uses: actions/checkout@v4
+        with:
+          repository: JdaBeast5/Training-Log
+          ref: ${{ needs.check.outputs.sha }}
+          path: src
+      - name: Build the test site
+        run: |
+          pip install --quiet pillow
+          python3 test_mirror.py src
+          python3 mirror.py src site
+          echo "${{ needs.check.outputs.sha }}" > site/mirror-source.txt
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - name: Publish
+        id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Remember this release-next
+        run: mkdir -p .mirrored && echo "${{ needs.check.outputs.sha }}" > .mirrored/sha
+      - uses: actions/cache/save@v4
+        with:
+          path: .mirrored
+          key: mirrored-${{ needs.check.outputs.sha }}-${{ github.sha }}
