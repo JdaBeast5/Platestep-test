@@ -2,7 +2,9 @@
 """Checks mirror.py against a Training-Log checkout:  python3 test_mirror.py <checkout>
 
 1. The build applies every test label once: APP_NAME, <title>, the iOS title, the
-   manifest name and short name, the TEST banner after <body>, the icons.
+   manifest name and short name, the TEST banner after <body>, the icons, and the origin
+   guard first in <head> (on any github.io host the page stops before the app runs, so it
+   never touches the real app's storage at jdabeast5.github.io).
 2. Sabotage: a source whose APP_NAME, <body> line or manifest name changed stops the
    build with a LabelError, so nothing half-labelled can publish.
 """
@@ -34,6 +36,9 @@ class Mirror(unittest.TestCase):
         self.assertEqual(html.count('<title>Platestep Test</title>'), 1)
         self.assertEqual(html.count('content="Platestep Test"'), 1)
         self.assertEqual(html.count('id="testSiteBanner"'), 1)
+        head = html.index('<head>\n') + len('<head>\n')
+        self.assertTrue(html[head:].startswith(mirror.ORIGIN_GUARD), 'the origin guard runs first')
+        self.assertEqual(html.count('github\\.io$/i.test(location.hostname)'), 1)
         m = json.loads((out / 'manifest.json').read_text(encoding='utf-8'))
         self.assertEqual((m['name'], m['short_name']), ('Platestep Test', 'Platestep Test'))
         self.assertIn('>TEST</text>', (out / 'icon.svg').read_text(encoding='utf-8'))
@@ -54,6 +59,9 @@ class Mirror(unittest.TestCase):
 
     def test_sabotage_body_twice(self):
         self.sabotaged('index.html', '\n<body>\n', '\n<body>\n<body>\n')
+
+    def test_sabotage_head_twice(self):
+        self.sabotaged('index.html', '\n<head>\n', '\n<head>\n<head>\n')
 
     def test_sabotage_manifest(self):
         self.sabotaged('manifest.json', '"short_name": "Platestep"', '"short_name": "Plates"')

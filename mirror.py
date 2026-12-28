@@ -17,6 +17,16 @@ BANNER = ('<div id="testSiteBanner" aria-hidden="true" style="position:fixed;top
           'border-radius:6px;pointer-events:none">TEST</div>')
 
 
+# The test copy must never run on the real app's origin (jdabeast5.github.io): until the
+# custom domain is set, Pages serves it at jdabeast5.github.io/platestep-test/, where its
+# storage would mix with the real app's. This runs before anything else on the page and,
+# on any github.io host, stops the page and points to test.platestep.app instead.
+ORIGIN_GUARD = ('<script>if(/(^|\\.)github\\.io$/i.test(location.hostname)){'
+                'document.write(\'<p style="font:16px/1.5 system-ui,sans-serif;margin:40px 24px">'
+                'This test copy of Platestep only runs at <a href="https://test.platestep.app/">test.platestep.app</a>.</p>\');window.stop();'
+                'throw new Error("Platestep Test: wrong address");}</script>')
+
+
 class LabelError(Exception):
     pass
 
@@ -42,6 +52,7 @@ def label_index(html):
     html = once(html, '<meta name="apple-mobile-web-app-title" content="Platestep">',
                 f'<meta name="apple-mobile-web-app-title" content="{TEST_NAME}">', 'iOS title')
     html = once_re(html, r'^<body>$', '<body>\n' + BANNER, 'TEST banner after <body>')
+    html = once_re(html, r'^<head>$', '<head>\n' + ORIGIN_GUARD, 'origin guard after <head>')
     return html
 
 

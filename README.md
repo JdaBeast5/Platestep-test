@@ -6,6 +6,7 @@ republished within about 15 minutes of each merge there.
 
 - It is a separate website, so its data, caches and installed app never mix with the real app's.
 - It starts empty. To test with real data, export a backup in the real app's Settings and import it here.
+- It runs only at test.platestep.app: on a github.io address (the real app's origin) it stops before the app starts and points there, so it can never touch the real app's data.
 - It installs to the home screen as **Platestep Test**, with a TEST band on the icon and a TEST badge at the top of the screen.
 
 ## How it works
