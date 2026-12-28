@@ -1,4 +1,4 @@
-# Platestep Test
+Test copy of Platestep
 
 The test copy of Platestep, served at **test.platestep.app**. It shows the next release:
 the `release-next` branch of [JdaBeast5/Training-Log](https://github.com/JdaBeast5/Training-Log),
